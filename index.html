@@ -433,8 +433,8 @@ h2{font-weight:700;font-size:clamp(1.7rem,4.2vw,2.9rem);line-height:1.08;letter-
 
 </div><div class="prev"><img id="cardimg" width="1080" height="1080" alt="Your story card preview">
 <div class="form"><div><label for="cap">Your LinkedIn caption (the text of your post, not shown on the card)</label><textarea id="cap" style="min-height:170px"></textarea></div>
-<div class="actions"><button type="button" class="btn p" id="dl" hidden>Download PNG</button><button type="button" class="btn p" id="lnk">Post on LinkedIn</button><button type="button" class="btn l" id="cpcap">Copy caption</button><button type="button" class="btn l" id="cpimg">Copy card image</button><button type="button" class="btn l" id="recap">Rewrite caption</button><span class="status" id="cstatus" style="color:var(--mute)" aria-live="polite"></span></div>
-<p class="sub">To save the card on any device: press and hold it on a phone, right-click it on a laptop, or take a screenshot.</p></div></div></div></div></section>
+<div class="actions"><button type="button" class="btn l" id="dl">Download card</button><button type="button" class="btn p" id="lnk">Post on LinkedIn</button><button type="button" class="btn l" id="cpcap">Copy caption</button><button type="button" class="btn l" id="cpimg">Copy card image</button><button type="button" class="btn l" id="recap">Rewrite caption</button><span class="status" id="cstatus" style="color:var(--mute)" aria-live="polite"></span></div>
+<p class="sub">To save the card, use Download card. On a phone you can also press and hold it, or take a screenshot.</p></div></div></div></div></section>
 
 <style>
 .end{background:var(--navy);color:#F6F6F6;border-top:0;padding:72px 0 56px}
@@ -655,9 +655,16 @@ $('cpimg').addEventListener('click',function(){
   }catch(e){s.textContent=msg}
 });
 var dlApi=null;
-try{if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){if(d){dlApi=d;$('dl').hidden=false}}).catch(function(){})}}catch(e){}
+try{if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){if(d){dlApi=d}}).catch(function(){})}}catch(e){}
 $('dl').addEventListener('click',function(){
-  if(!dlApi)return;
+  if(!dlApi){
+    cv.toBlob(function(b){
+      if(!b){$('cstatus').textContent='Could not create the image. Take a screenshot of the card instead.';return}
+      try{var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='my-value-story.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);$('cstatus').textContent='Card downloaded. Check your downloads folder.'}
+      catch(e){$('cstatus').textContent='Download is not available here. Press and hold the card, or take a screenshot.'}
+    },'image/png');
+    return;
+  }
   cv.toBlob(function(b){
     if(!b)return;
     dlApi.save({filename:'my-value-story.png',data:b}).then(function(){$('cstatus').textContent='Saved.'},function(e){$('cstatus').textContent=(e&&e.code==='declined')?'Download cancelled.':'Download is not available here. Press and hold the card, or take a screenshot.'});
